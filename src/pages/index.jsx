@@ -3,6 +3,7 @@ import Layouts from "@layouts/Layouts";
 
 
 import BehindTheBuildPreview from "@components/sections/BehindTheBuildPreview";
+import FacebookPreview from "@components/sections/FacebookPreview";
 import { getBehindTheBuildData } from "@library/behind-the-build";
 import ConsultationForm from "@components/ConsultationForm";
 import RenovationSection from "@components/sections/Renovation";
@@ -32,6 +33,7 @@ const Home3 = (props) => {
           </div>
         </section>
         <BehindTheBuildPreview {...props.buildPreview} />
+        <FacebookPreview />
         <RenovationSection />
       </>
     </Layouts>

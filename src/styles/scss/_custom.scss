@@ -953,3 +953,31 @@
   .about-combined .core-values ul li { flex-wrap: wrap; }
   .about-combined .core-values ul li .data,.about-combined .core-values ul li .image { width: 100%; }
 }
+
+.facebook-preview {
+  padding: clamp(44px, 6vw, 88px) 0;
+  background: #fff;
+
+  .container {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 500px);
+    align-items: center;
+    gap: clamp(28px, 5vw, 76px);
+    max-width: 1140px;
+  }
+
+  h2 {
+    margin: 18px 0;
+    color: #29241e;
+    font: 400 clamp(36px, 4.2vw, 62px)/1.09 Georgia, serif;
+    letter-spacing: -.045em;
+  }
+
+  p { max-width: 400px; margin-bottom: 20px; color: #6b6055; line-height: 1.7; }
+  .facebook-timeline { width: 100%; max-width: 500px; min-height: 500px; }
+  iframe { display: block; border: 0; max-width: 100%; }
+
+  @media (max-width: 991px) {
+    .container { grid-template-columns: minmax(0, 500px); justify-content: center; }
+  }
+}
