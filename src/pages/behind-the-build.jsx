@@ -101,10 +101,11 @@ export default function BehindTheBuild({ posts, series, boards }) {
         <main className="build-journal">
           <section className="build-journal-intro">
             <div className="container">
-              <span className="build-eyebrow">Chief Stone / The project journal</span>
+              <span className="build-eyebrow">From ground to home · Interactive 3D</span>
               <h1>Behind the Build<span>.</span></h1>
-              <p>Every space has a story. Explore the details, follow a project, and collect ideas for what comes next.</p>
-              <a href="#build-gallery" className="build-explore">Find your inspiration <span aria-hidden="true">↓</span></a>
+              <p>Watch a custom home take shape in 3D. Drag to rotate the model or choose a stage to see how it’s built.</p>
+              <a href="#build-gallery" className="build-explore">Skip to project photos <span aria-hidden="true">↓</span></a>
+              <BuildSequence />
             </div>
           </section>
           <section className="build-journal-body" id="build-gallery" aria-label="Project inspiration">
@@ -177,3 +178,34 @@ export default function BehindTheBuild({ posts, series, boards }) {
 }
 
 export function getStaticProps() { return { props: getBehindTheBuildData() }; }
+
+
+function BuildSequence() {
+  const viewer = useRef(null);
+  useEffect(() => {
+    const frame = viewer.current;
+    const observer = new ResizeObserver(([entry]) => {
+      frame.style.height = Math.ceil(entry.contentRect.height) + 'px';
+    });
+    function measure() {
+      const content = frame.contentDocument?.querySelector('main');
+      if (content) observer.observe(content);
+    }
+    frame.addEventListener('load', measure);
+    measure();
+    return () => {
+      frame.removeEventListener('load', measure);
+      observer.disconnect();
+    };
+  }, []);
+
+  return (
+    <iframe
+      ref={viewer}
+      id="ground-to-home"
+      className="build-sequence"
+      title="From ground to home — interactive 3D construction stages"
+      src="/ground-to-home.html"
+    />
+  );
+}

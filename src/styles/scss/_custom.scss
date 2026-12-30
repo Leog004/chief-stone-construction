@@ -981,3 +981,49 @@
     .container { grid-template-columns: minmax(0, 500px); justify-content: center; }
   }
 }
+
+.build-sequence {
+  display: block;
+  width: 100%;
+  height: 720px;
+  margin-top: 24px;
+  border: 0;
+}
+.build-journal-intro .build-explore { margin-top: 8px; }
+
+.build-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+
+  .build-preview-text-link { margin-top: 0; gap: 12px; }
+}
+
+.build-model-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 8px;
+  background: #29241e;
+  color: #fff9ec;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+
+  svg { color: #e1b68b; flex-shrink: 0; }
+  &:hover, &:focus-visible { background: #70482e; color: white; }
+}
+
+#ground-to-home, #behind-the-build {
+  scroll-margin-top: var(--home-header-height, 100px);
+}
+
+@media (max-width: 991px) {
+  .build-preview-intro {
+    display: block;
+    p { max-width: 560px; margin-bottom: 18px; }
+  }
+}

@@ -35,11 +35,22 @@ export default function BehindTheBuildPreview({ series = [], totalPhotos = 0, to
   function choose(next) { setPaused(true); setIndex((next + series.length) % series.length); }
 
   return (
-    <section className="build-preview" aria-labelledby="build-preview-title">
+    <section id="behind-the-build" className="build-preview" aria-labelledby="build-preview-title">
       <div className="container">
         <div className="build-preview-heading">
           <div><span className="build-preview-kicker"><span aria-hidden="true" /> Behind the Build</span><h2 id="build-preview-title">Good work has a story.<br /><em>Come see ours.</em></h2></div>
-          <div className="build-preview-intro"><p>A closer look at the spaces we transform. Follow the details, explore a project, and find inspiration for your own.</p><Link className="build-preview-text-link" href="/behind-the-build">Explore the journal <span aria-hidden="true">↗</span></Link></div>
+          <div className="build-preview-intro">
+            <p>A closer look at the spaces we transform. Follow the details, explore a project, and find inspiration for your own.</p>
+            <div className="build-preview-actions">
+              <Link className="build-model-link" href="/behind-the-build#ground-to-home">
+                <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true">
+                  <path fill="currentColor" d="M1 1v14l12-7z" />
+                </svg>
+                Watch a Home Come to Life
+              </Link>
+              <Link className="build-preview-text-link" href="/behind-the-build#build-gallery">Explore the journal <span aria-hidden="true">↗</span></Link>
+            </div>
+          </div>
         </div>
         <div className="build-preview-grid">
           <div ref={preview} className="build-preview-feature" role="region" aria-roledescription="carousel" aria-label="Project photo preview"
