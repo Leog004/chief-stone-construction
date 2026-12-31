@@ -1,3 +1,4 @@
+import { consultationPosts } from '@library/behind-the-build';
 import dynamic from "next/dynamic";
 
 import Layouts from "@layouts/Layouts";
@@ -11,9 +12,9 @@ import ConsultationModalProvider, { ConsultationLink } from "@components/Consult
 const PartnersSlider = dynamic( () => import("@components/sliders/Partners"), { ssr: false } );
 const TestimonialSlider = dynamic( () => import("@components/sliders/Testimonial"), { ssr: false } );
 
-const About = () => {
+const About = ({ posts }) => {
   return (
-    <ConsultationModalProvider>
+    <ConsultationModalProvider posts={posts}>
     <Layouts>
       <ImageView />
       <main className="about-combined">
@@ -370,3 +371,7 @@ const About = () => {
   );
 };
 export default About;
+
+export async function getStaticProps() {
+  return { props: { posts: consultationPosts() } };
+}

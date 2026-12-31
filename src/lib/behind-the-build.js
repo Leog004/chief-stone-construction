@@ -38,4 +38,7 @@ function getBehindTheBuildData() {
   posts.sort((a, b) => a.position - b.position || a.seriesId.localeCompare(b.seriesId));
   return { posts, series, boards: config.boards.filter(board => posts.some(post => board.categories.includes(post.category))) };
 }
-module.exports = { getBehindTheBuildData, localAssetExists };
+function consultationPosts(posts = getBehindTheBuildData().posts) {
+  return posts.map(({ id, src, title, position, poster }) => ({ id, src, title, position, poster: poster || null }));
+}
+module.exports = { consultationPosts, getBehindTheBuildData, localAssetExists };

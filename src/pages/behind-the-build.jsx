@@ -6,7 +6,7 @@ import Layouts from '@layouts/Layouts';
 import ConsultationModalProvider, { ConsultationLink } from '@components/ConsultationModal';
 import { getBehindTheBuildData } from '@library/behind-the-build';
 
-const STORAGE_KEY = 'chief-stone-idea-boards-v1';
+import { boardStorageKey as STORAGE_KEY } from '@data/consultation';
 const STARTER_BOARD = { id: 'my-ideas', title: 'My project ideas', postIds: [] };
 
 export default function BehindTheBuild({ posts, series, boards }) {
@@ -37,15 +37,21 @@ export default function BehindTheBuild({ posts, series, boards }) {
   }, [router.isReady, linkedSeries, linkedView, series]);
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (Array.isArray(saved) && saved.length) {
-        const valid = saved.filter(board => typeof board.id === 'string' && typeof board.title === 'string' && Array.isArray(board.postIds))
-          .map(board => ({ id: board.id, title: board.title.slice(0, 50), postIds: board.postIds.filter(id => typeof id === 'string') }));
-        if (valid.length) { setPersonalBoards(valid); setSaveBoardId(valid[0].id); }
-      }
-    } catch { setStorageNotice('Your browser could not load saved boards. You can still collect ideas for this visit.'); }
+    function readBoards(event) {
+      if (event && event.key !== STORAGE_KEY) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (Array.isArray(saved) && saved.length) {
+          const valid = saved.filter(board => board && typeof board.id === 'string' && typeof board.title === 'string' && Array.isArray(board.postIds))
+            .map(board => ({ id: board.id, title: board.title.slice(0, 50), postIds: board.postIds.filter(id => typeof id === 'string') }));
+          if (valid.length) { setPersonalBoards(valid); setSaveBoardId(current => valid.some(b => b.id === current) ? current : valid[0].id); }
+        }
+      } catch { setStorageNotice('Your browser could not load saved boards. You can still collect ideas for this visit.'); }
+    }
+    readBoards();
+    window.addEventListener('storage', readBoards);
     setReady(true);
+    return () => window.removeEventListener('storage', readBoards);
   }, []);
   useEffect(() => {
     if (!ready) return;
@@ -95,7 +101,7 @@ export default function BehindTheBuild({ posts, series, boards }) {
   function browseBoard(id) { setBoardId(id); setSeriesId('all'); setMediaType('all'); setView('feed'); }
 
   return (
-    <ConsultationModalProvider>
+    <ConsultationModalProvider posts={posts} boards={personalBoards}>
       <Layouts homeHeader>
         <Head><title>Behind the Build | Chief Stone Construction</title><meta name="description" content="Explore Chief Stone Construction project photos, follow each build, and collect inspiration on your own idea boards." /></Head>
         <main className="build-journal">
@@ -106,6 +112,10 @@ export default function BehindTheBuild({ posts, series, boards }) {
               <p>Watch a custom home take shape in 3D. Drag to rotate the model or choose a stage to see how it’s built.</p>
               <a href="#build-gallery" className="build-explore">Skip to project photos <span aria-hidden="true">↓</span></a>
               <BuildSequence />
+              <div className="model-consultation">
+                <span>Start with a free consultation.</span>
+                <ConsultationLink customHome className="consultation-bar">Build your own <span aria-hidden="true">→</span></ConsultationLink>
+              </div>
             </div>
           </section>
           <section className="build-journal-body" id="build-gallery" aria-label="Project inspiration">
@@ -122,7 +132,7 @@ export default function BehindTheBuild({ posts, series, boards }) {
                   <label htmlFor="new-idea-board">Create a board</label>
                   <div><input id="new-idea-board" value={boardName} onChange={event => setBoardName(event.target.value)} maxLength={50} placeholder="Kitchen wish list" required /><button disabled={!ready} type="submit">Create</button></div>
                 </form>
-                <p>Your boards stay in this browser. No account needed.</p>
+                <p>No login needed. Your boards are saved only in this browser on this device.</p>
               </div>
               <p className="build-notice" role="status">{notice}</p>
               {storageNotice && <p role="status">{storageNotice}</p>}

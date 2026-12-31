@@ -1027,3 +1027,79 @@
     p { max-width: 560px; margin-bottom: 18px; }
   }
 }
+
+.consultation-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 22px;
+  border-radius: 8px;
+  background: #e1b68b;
+  color: #241c16;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+
+  span { font-size: 24px; line-height: 1; }
+  &:hover, &:focus-visible { background: #f3d5b6; color: #241c16; }
+}
+
+.model-consultation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #655342;
+  color: #fff9ec;
+  font: 24px/1.25 Georgia, serif;
+
+  .consultation-bar { font-family: var(--bs-body-font-family, sans-serif); }
+}
+
+.home-consultation .consultation-bar { display: none; }
+
+@media (max-width: 767px) {
+  .home-consultation.gap { padding: 16px 0; }
+  .home-consultation .consultation-inline { display: none; }
+  .home-consultation .consultation-bar, .model-consultation .consultation-bar {
+    display: flex;
+    width: 100%;
+    gap: 12px;
+  }
+  .home-consultation .consultation-bar {
+    background: #29241e;
+    color: #fff9ec;
+    span { color: #e1b68b; }
+  }
+  .model-consultation { font-size: 20px; }
+}
+
+.consultation-pins {
+  display: grid;
+  gap: 10px;
+  max-height: 40vh;
+  overflow-y: auto;
+  img { object-fit: cover; border-radius: 5px; flex-shrink: 0; }
+}
+
+@media (max-width: 767px) {
+  .build-preview { padding: 10px 0 22px; }
+  .build-preview-heading { gap: 16px; margin-bottom: 16px; }
+  .build-preview h2 { margin-top: 10px; }
+  .build-preview-intro p,
+  .build-preview-feature,
+  .build-preview-story,
+  .build-preview-footer,
+  .facebook-preview p { display: none; }
+  .build-preview-side { display: block; }
+  .build-preview-boards { padding: 18px 22px; }
+  .build-preview-boards .build-preview-stack { height: 88px; margin-bottom: 8px; }
+  .build-preview-boards .build-preview-stack > div { width: 72px; height: 82px; }
+  .facebook-preview { padding: 26px 0; }
+  .facebook-preview h2 { margin: 10px 0 0; }
+  .facebook-preview .build-preview-text-link { margin-top: 4px; }
+}

@@ -1,10 +1,13 @@
+import { consultationPosts } from '@library/behind-the-build';
+import { useRouter } from 'next/router';
 import appData from "@data/app.json";
 import PageBanner from "@components/PageBanner";
 import Layouts from "@layouts/Layouts";
 import Accordion from "react-bootstrap/Accordion";
 import ConsultationForm from "@components/ConsultationForm";
 
-const Contact = () => {
+const Contact = ({ posts }) => {
+  const customHome = useRouter().query.project === 'custom-home';
   const faqData = {
     items: [
       {
@@ -58,7 +61,7 @@ const Contact = () => {
                   Tell us what you have in mind. We’ll help you explore the scope,
                   materials and next steps—without needing every detail figured out.
                 </p>
-                <ConsultationForm />
+                <ConsultationForm key={String(customHome)} customHome={customHome} posts={posts} />
               </div>
             </div>
             <div className="col-lg-4 offset-lg-1">
@@ -264,3 +267,7 @@ const Contact = () => {
   );
 };
 export default Contact;
+
+export async function getStaticProps() {
+  return { props: { posts: consultationPosts() } };
+}

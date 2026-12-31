@@ -74,3 +74,26 @@ test('server rejection and network failures do not report success', async () => 
   await assert.rejects(submitLead(initialValues(), '/mock', async () => ({ ok: false })), /Submission failed/);
   await assert.rejects(submitLead(initialValues(), '/mock', async () => { throw new Error('Offline'); }), /Offline/);
 });
+
+test('custom home requests include home preferences and only attached inspiration', () => {
+  const v = { ...initialValues(), customHome: true, home: { area: '2300', beds: '3', baths: '2.5', land: 'I own a lot' } };
+  assert.deepEqual(validateStep(0, v), {});
+  assert.ok(validateStep(0, { ...v, home: { area: '-5' } }).area);
+  assert.ok(!projectSummary(v).includes('Pinned ideas'));
+  v.pins = [{ label: 'Kitchen · 2', url: 'https://example.org/kitchen.jpg' }];
+  v.links = 'https://example.org/plan\nhttps://example.org/porch';
+  assert.deepEqual(validateStep(1, v), {});
+  const payload = leadPayload(v);
+  assert.equal(payload.subject, 'Custom home consultation');
+  for (const part of ['2300 sq ft', 'Bedrooms: 3', 'Bathrooms: 2.5', 'I own a lot', v.pins[0].url, v.links]) {
+    assert.ok(payload.message.includes(part));
+  }
+});
+
+test('regular consultations accept public inspiration links and flag invalid lines', () => {
+  const v = { ...initialValues(), services: ['kitchen'], links: 'https://example.org/ideas' };
+  assert.ok(leadPayload(v).message.includes(v.links));
+  for (const bad of ['file:///photo', 'javascript:alert(1)', 'https://user:pass@example.org', 'two words']) {
+    assert.ok(validateStep(1, { ...v, links: v.links + '\n' + bad }).links);
+  }
+});

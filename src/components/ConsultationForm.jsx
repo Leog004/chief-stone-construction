@@ -1,17 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import appData from '@data/app.json';
 import { submitLead } from '@library/consultation-submit';
-import { services, finishes, priorities, timelines, budgets, initialValues, validateStep, projectSummary } from '@data/consultation';
+import { homeFields, homeBudgets, boardStorageKey, services, finishes, priorities, timelines, budgets, initialValues, validateStep, projectSummary } from '@data/consultation';
 
 const steps = ['Services', 'Project details', 'Priorities', 'Contact & review'];
 // No contact details or free-text answers are included in these measurement hooks.
 function track(event, step) {
   window.dispatchEvent(new CustomEvent('consultation:analytics', { detail: { event, step: step + 1 } }));
 }
-export default function ConsultationForm({ onBusyChange } = {}) {
+export default function ConsultationForm({ onBusyChange, customHome = false, posts = [], boards } = {}) {
+  const labels = customHome ? ['Your home', 'Inspiration', 'Priorities', 'Contact & review'] : steps;
   const instanceId = useId();
   const idPrefix = `consultation-${instanceId.replace(/:/g, '')}`;
-  const [values, setValues] = useState(initialValues);
+  const [values, setValues] = useState(() => ({ ...initialValues(), customHome }));
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle');
@@ -86,11 +87,22 @@ export default function ConsultationForm({ onBusyChange } = {}) {
   </section>;
   return <section className="consultation" aria-label="Free consultation request">
     <div className="consultation-top"><span className="consultation-eyebrow">Free consultation · No obligation</span><span>Step {step + 1} of 4</span></div>
-    <ol className="consultation-progress" aria-label="Your progress">{steps.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined} className={index <= step ? 'is-active' : ''}><span>{index + 1}</span>{label}</li>)}</ol>
+    <ol className="consultation-progress" aria-label="Your progress">{labels.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined} className={index <= step ? 'is-active' : ''}><span>{index + 1}</span>{label}</li>)}</ol>
     <form onSubmit={submit} noValidate>
       <fieldset disabled={status === 'sending'} className="consultation-fields">
-        <h3 ref={heading} tabIndex={-1}>{['What can we help you with?', 'Tell us a little about the work.', 'What matters most to you?', 'Where should we follow up?'][step]}</h3>
-        {step === 0 && <>
+        <h3 ref={heading} tabIndex={-1}>{[customHome ? 'What kind of home do you have in mind?' : 'What can we help you with?', customHome ? 'What inspires you?' : 'Tell us a little about the work.', 'What matters most to you?', 'Where should we follow up?'][step]}</h3>
+        {step === 0 && customHome && <>
+          <p>Rough estimates are welcome. Skip anything you’re still deciding.</p>
+          {homeFields.map(item => field({
+            ...item, label: item.unit ? item.label + ' (' + item.unit + ')' : item.label,
+            value: values.home[item.id] || '',
+            onChange: event => {
+              update('home', { ...values.home, [item.id]: event.target.value });
+              setErrors(previous => ({ ...previous, [item.id]: undefined }));
+            },
+          }))}
+        </>}
+        {step === 0 && !customHome && <>
           <p>Choose all that apply. We’ll ask only about the services you select.</p>
           <fieldset className="consultation-services"><legend className="consultation-sr-only">Services (required)</legend>
             {services.map((service, index) => <label key={service.id} className={`consultation-service ${values.services.includes(service.id) ? 'is-selected' : ''}`}>
@@ -101,20 +113,22 @@ export default function ConsultationForm({ onBusyChange } = {}) {
           {errors.services && <p className="consultation-error" id={`${idPrefix}-services-error`} role="alert">{errors.services}</p>}
         </>}
         {step === 1 && <>
-          <p>Estimates are fine. Leave measurements blank if you don’t know them—we can help during your consultation.</p>
+          {!customHome && <p>Estimates are fine. Leave measurements blank if you don’t know them—we can help during your consultation.</p>}
           {services.filter(service => values.services.includes(service.id)).map(service => <fieldset className="consultation-service-details" key={service.id}><legend>{service.label}</legend>
             {service.fields.map(item => field({ ...item, id: `${service.id}-${item.id}`, label: `${item.label}${item.unit ? ` (${item.unit})` : ''}`, value: values.details[service.id]?.[item.id] || '', ...(item.type === 'number' ? { min: '0.01', step: ['items', 'gates'].includes(item.unit) ? '1' : 'any', inputMode: 'decimal' } : {}), onChange: event => {
               update('details', { ...values.details, [service.id]: { ...values.details[service.id], [item.id]: event.target.value } });
               setErrors(previous => ({ ...previous, [`${service.id}-${item.id}`]: undefined }));
             } }))}
           </fieldset>)}
-          {field({ id: 'notes', label: 'Your goals, must-haves or other details', type: 'textarea', maxLength: 4000, hint: 'Tell us what is not working today and what you want to improve. You can share photos when we follow up.' })}
+          <PinPicker boards={boards} posts={posts} pins={values.pins} onChange={pins => update('pins', pins)} />
+          {field({ id: 'links', label: 'Paste inspiration URLs here', type: 'textarea', maxLength: 6000, placeholder: 'https://…', hint: 'One public link per line. Only selected pins and links you enter will be shared.' })}
+          {field({ id: 'notes', label: 'Your goals, must-haves or other details', type: 'textarea', maxLength: 4000, hint: customHome ? 'Tell us about your style, layout or favorite features.' : 'Tell us what you want to improve.' })}
         </>}
         {step === 2 && <>
           <p>Whether you’re ready to build or just planning, we’ll help you understand your options.</p>
           {field({ id: 'finish', label: 'Preferred finish level', options: finishes })}
           {field({ id: 'priority', label: 'Your most important priority', options: priorities })}
-          {field({ id: 'budget', label: 'Total budget for this project', options: budgets, hint: 'A planning range, not a quote or commitment. Select “Help me establish a budget” if you’re unsure.' })}
+          {field({ id: 'budget', label: 'Total budget for this project', options: customHome ? homeBudgets : budgets, hint: 'A planning range, not a quote or commitment. Select “Help me establish a budget” if you’re unsure.' })}
           {field({ id: 'timeline', label: 'When would you like to get started?', options: timelines })}
           {values.timeline && values.timeline !== 'Just budgeting / exploring' && field({ id: 'deadline', label: 'Do you have a target completion date?', type: 'date', hint: 'We’ll discuss feasibility. Selecting a date does not reserve a spot.' })}
         </>}
@@ -139,4 +153,39 @@ export default function ConsultationForm({ onBusyChange } = {}) {
       <p className="consultation-help consultation-call">Prefer a conversation? <a href="tel:+14053881577">Call (405) 388-1577</a></p>
     </form>
   </section>;
+}
+
+function PinPicker({ boards, posts, pins, onChange }) {
+  const [saved, setSaved] = useState([]);
+  useEffect(() => {
+    if (boards) return;
+    function refresh() {
+      try {
+        const data = JSON.parse(localStorage.getItem(boardStorageKey) || '[]');
+        setSaved(Array.isArray(data) ? data : []);
+      } catch { setSaved([]); }
+    }
+    refresh();
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, [boards]);
+  const ids = new Set((boards || saved).flatMap(board => Array.isArray(board?.postIds) ? board.postIds : []));
+  const available = posts.filter(post => ids.has(post.id) || pins.some(pin => pin.id === post.id));
+  return <details className="consultation-review" open={pins.length > 0 || undefined}>
+    <summary>Add pinned ideas here {pins.length ? '(' + pins.length + ' selected)' : '(optional)'}</summary>
+    {available.length ? <div className="consultation-pins">
+      {available.map(post => {
+        const label = post.title + ' · ' + post.position;
+        const selected = pins.some(pin => pin.id === post.id);
+        return <label key={post.id} className={'consultation-service' + (selected ? ' is-selected' : '')}>
+          <input type="checkbox" checked={selected} onChange={() => {
+            const pin = { id: post.id, label, url: new URL(post.src, window.location.origin).href };
+            onChange(selected ? pins.filter(item => item.id !== post.id) : [...pins, pin]);
+          }} />
+          <img src={post.poster || post.src} loading="lazy" alt="" width="60" height="54" />
+          <span>{label}</span>
+        </label>;
+      })}
+    </div> : <p>No pins saved in this browser yet. <a href="/behind-the-build#build-gallery" target="_blank" rel="noopener noreferrer">Browse and save ideas in a new tab</a>, then return here.</p>}
+  </details>;
 }

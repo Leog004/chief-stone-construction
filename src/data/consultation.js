@@ -1,5 +1,23 @@
 const choice = (id, label, options) => ({ id, label, options: [...options, 'Not sure — help me choose'] });
 const size = (id, label, unit) => ({ id, label, unit, type: 'number' });
+const boardStorageKey = 'chief-stone-idea-boards-v1';
+const homeBudgets = ['Under $250,000', '$250,000–$399,999', '$400,000–$599,999', '$600,000–$799,999', '$800,000–$999,999', '$1 million or more', 'Help me establish a budget'];
+const homeFields = [
+  size('area', 'Approximate living area', 'sq ft'),
+  choice('beds', 'Bedrooms', ['1', '2', '3', '4', '5', '6+']),
+  choice('baths', 'Bathrooms', ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5+']),
+  choice('land', 'Where are you with land?', ['I own a lot', 'Under contract', 'Looking for land', 'I need help finding a lot']),
+  choice('plans', 'Do you have floor plans?', ['Just gathering ideas', 'I have a sketch', 'I have plans to share', 'I need design help']),
+];
+function inspirationLinks(text) {
+  return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+}
+function validLink(line) {
+  try {
+    const url = new URL(line);
+    return /^https?:\/\//i.test(line) && !/\s/.test(line) && !url.username && !url.password;
+  } catch { return false; }
+}
 const services = [
   { id: 'kitchen', label: 'Kitchen remodeling', icon: 'fa-utensils', fields: [choice('scope', 'What would you like to change?', ['Full remodel', 'Cabinets and countertops', 'Layout changes', 'Small updates']), choice('cabinets', 'Cabinet preference', ['Keep / refinish existing', 'Stock cabinets', 'Semi-custom cabinets', 'Custom cabinetry']), choice('counters', 'Countertop preference', ['Laminate', 'Quartz', 'Granite', 'Natural stone']), size('area', 'Approximate kitchen floor area', 'sq ft')] },
   { id: 'bathroom', label: 'Bathroom remodeling', icon: 'fa-bath', fields: [choice('scope', 'What would you like to change?', ['Full remodel', 'Shower / tub replacement', 'Tub-to-shower conversion', 'Vanity and fixtures', 'Accessibility updates']), choice('finish', 'Shower / wall material', ['Tile', 'Natural stone', 'Prefabricated surround']), size('area', 'Approximate bathroom floor area', 'sq ft')] },
@@ -18,10 +36,12 @@ const finishes = ['Budget-friendly essentials', 'Balanced quality and cost', 'Pr
 const priorities = ['Lowest practical cost', 'Long-term durability', 'Design and fine details', 'Fastest practical completion', 'Help me decide'];
 const timelines = ['As soon as possible', 'Within 1–3 months', 'Within 3–6 months', '6+ months / flexible', 'Just budgeting / exploring'];
 const budgets = ['Under $2,500', '$2,500–$5,000', '$5,000–$15,000', '$15,000–$30,000', '$30,000–$75,000', '$75,000–$150,000', '$150,000+', 'Help me establish a budget'];
-const initialValues = () => ({ services: [], details: {}, notes: '', finish: '', priority: '', timeline: '', budget: '', deadline: '', name: '', zip: '', email: '', phone: '', contact: 'Email', property: '', website: '' });
+const initialValues = () => ({ customHome: false, home: {}, pins: [], links: '', services: [], details: {}, notes: '', finish: '', priority: '', timeline: '', budget: '', deadline: '', name: '', zip: '', email: '', phone: '', contact: 'Email', property: '', website: '' });
 function validateStep(step, values) {
   const errors = {};
-  if (step === 0 && !values.services.length) errors.services = 'Choose at least one service.';
+  if (step === 0 && values.customHome && values.home.area && !(Number.isFinite(+values.home.area) && +values.home.area > 0)) errors.area = 'Enter a positive square footage or leave it blank.';
+  if (step === 1 && inspirationLinks(values.links).some(line => !validLink(line))) errors.links = 'Add one complete http:// or https:// link per line, without spaces or login details.';
+  if (step === 0 && !values.customHome && !values.services.length) errors.services = 'Choose at least one service.';
   if (step === 1) services.filter(s => values.services.includes(s.id)).forEach(s => s.fields.forEach(f => {
     const value = values.details[s.id]?.[f.id];
     if (f.type === 'number' && value && (!Number.isFinite(Number(value)) || Number(value) <= 0 || (['gates', 'items'].includes(f.unit) && !Number.isInteger(Number(value))))) errors[`${s.id}-${f.id}`] = 'Enter a positive measurement or leave this blank.';
@@ -38,6 +58,12 @@ function validateStep(step, values) {
 }
 function projectSummary(values) {
   const lines = [];
+  if (values.customHome) {
+    lines.push('Custom home construction');
+    for (const f of homeFields) if (values.home[f.id]) lines.push(f.label + ': ' + values.home[f.id] + (f.unit ? ' ' + f.unit : ''));
+  }
+  if (values.pins.length) lines.push('Pinned ideas', ...values.pins.map(pin => pin.label + ' — ' + pin.url));
+  if (values.links.trim()) lines.push('Inspiration links', ...inspirationLinks(values.links));
   services.filter(s => values.services.includes(s.id)).forEach(s => {
     lines.push(s.label);
     s.fields.forEach(f => { const v = values.details[s.id]?.[f.id]; if (v) lines.push(`  ${f.label}: ${v}${f.unit ? ` ${f.unit}` : ''}`); });
@@ -46,6 +72,6 @@ function projectSummary(values) {
   return lines.join('\n');
 }
 function leadPayload(values) {
-  return { name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), subject: `Free consultation: ${services.filter(s => values.services.includes(s.id)).map(s => s.label).join(', ')}`, message: projectSummary(values), _gotcha: values.website };
+  return { name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), subject: values.customHome ? 'Custom home consultation' : `Free consultation: ${services.filter(s => values.services.includes(s.id)).map(s => s.label).join(', ')}`, message: projectSummary(values), _gotcha: values.website };
 }
-module.exports = { services, finishes, priorities, timelines, budgets, initialValues, validateStep, projectSummary, leadPayload };
+module.exports = { boardStorageKey, homeFields, homeBudgets, services, finishes, priorities, timelines, budgets, initialValues, validateStep, projectSummary, leadPayload };
