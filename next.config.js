@@ -5,6 +5,8 @@ const nextConfig = {
     outputFileTracingExcludes: {
       // These pages check media at build time. Next serves public files separately.
       '/behind-the-build': ['public/**/*'],
+      '/about': ['public/**/*'],
+      '/contact': ['public/**/*'],
       '/index': ['public/**/*']
     }
   },
