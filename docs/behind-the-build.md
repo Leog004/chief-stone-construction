@@ -9,7 +9,7 @@ Curated idea boards are configured in `src/data/behind-the-build.json` by projec
 ## Enable passwordless access
 
 1. Apply `supabase/migrations/202612300001_idea_boards.sql` to the intended Supabase project. Row-level security scopes every record to the verified user. Leave the API row limit at 500 or higher.
-2. Enable email sign-ups and email verification. In both the Magic Link and Confirm Signup email templates include `{{ .Token }}` for a one-time code. Configure a verified SMTP sender for customer delivery and set appropriate email rate limits.
+2. Enable email sign-ups, email confirmation and email OTP in Supabase. Configure custom SMTP in the dashboard and keep credentials there. Set the code length to 8 digits and expiry to 3600 seconds. Under Authentication → Emails, use [confirmation.html](../supabase/templates/confirmation.html) for Confirm sign up and [magic_link.html](../supabase/templates/magic_link.html) for Magic link or OTP. Both use the subject “Your Chief Stone verification code”. Apply template edits in the dashboard as well as Git. The site verifies codes directly, so preview redirect wildcards are unnecessary.
 3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Next.js environment. Use only the publishable key. Restart development or rebuild for deployment. Without both settings the site stays in guest mode.
 4. Verify with two separate browser profiles. Create a guest board, save an idea, verify email, then move the board into the account. Verify the same email in the second browser and check additions and removals both ways. Sign out and verify the board is absent. A different email must not see it.
 
