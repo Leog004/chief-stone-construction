@@ -1103,3 +1103,48 @@
   .facebook-preview h2 { margin: 10px 0 0; }
   .facebook-preview .build-preview-text-link { margin-top: 4px; }
 }
+
+.renovation.renovation-film {
+  position: relative;
+  isolation: isolate;
+  background: #201b17;
+  video, &::before {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: none;
+    z-index: -2;
+  }
+  &::before {
+    z-index: -1;
+    opacity: 1;
+    background: linear-gradient(90deg, rgba(0,0,0,.66), rgba(0,0,0,.75), rgba(0,0,0,.66));
+  }
+  &::after, .reno-data::before { display: none; }
+  .reno-data :is(h2,h3,p) { color: #fff; text-shadow: 0 2px 6px #000; }
+  .film-control {
+    position: absolute;
+    bottom: 12px;
+    left: 16px;
+    padding: 10px 14px;
+    border: 1px solid #fff9;
+    border-radius: 6px;
+    background: #171411e6;
+    color: #fff;
+    font-size: 13px;
+    z-index: 1;
+  }
+}
+
+.build-save-tools .board-access {
+  flex: 1 1 260px;
+  font-size: 14px;
+  color: #493522;
+  summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+  p { max-width: none; overflow-wrap: anywhere; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; }
+  input { flex: 1 1 180px; min-width: 0; }
+  button { margin-bottom: 4px; }
+}

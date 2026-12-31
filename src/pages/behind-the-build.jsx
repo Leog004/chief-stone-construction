@@ -6,8 +6,7 @@ import Layouts from '@layouts/Layouts';
 import ConsultationModalProvider, { ConsultationLink } from '@components/ConsultationModal';
 import { getBehindTheBuildData } from '@library/behind-the-build';
 
-import { boardStorageKey as STORAGE_KEY } from '@data/consultation';
-const STARTER_BOARD = { id: 'my-ideas', title: 'My project ideas', postIds: [] };
+import BoardAccess, { useIdeaBoards } from '@components/BoardAccess';
 
 export default function BehindTheBuild({ posts, series, boards }) {
   const router = useRouter();
@@ -16,12 +15,11 @@ export default function BehindTheBuild({ posts, series, boards }) {
   const [boardId, setBoardId] = useState('all');
   const [mediaType, setMediaType] = useState('all');
   const [limit, setLimit] = useState(24);
-  const [personalBoards, setPersonalBoards] = useState([STARTER_BOARD]);
+  const sync = useIdeaBoards();
+  const { boards: personalBoards, ready, change } = sync;
   const [saveBoardId, setSaveBoardId] = useState('my-ideas');
   const [boardName, setBoardName] = useState('');
-  const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState('');
-  const [storageNotice, setStorageNotice] = useState('');
   const [activeId, setActiveId] = useState(null);
   const dialog = useRef(null);
   const opener = useRef(null);
@@ -37,27 +35,11 @@ export default function BehindTheBuild({ posts, series, boards }) {
   }, [router.isReady, linkedSeries, linkedView, series]);
 
   useEffect(() => {
-    function readBoards(event) {
-      if (event && event.key !== STORAGE_KEY) return;
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (Array.isArray(saved) && saved.length) {
-          const valid = saved.filter(board => board && typeof board.id === 'string' && typeof board.title === 'string' && Array.isArray(board.postIds))
-            .map(board => ({ id: board.id, title: board.title.slice(0, 50), postIds: board.postIds.filter(id => typeof id === 'string') }));
-          if (valid.length) { setPersonalBoards(valid); setSaveBoardId(current => valid.some(b => b.id === current) ? current : valid[0].id); }
-        }
-      } catch { setStorageNotice('Your browser could not load saved boards. You can still collect ideas for this visit.'); }
-    }
-    readBoards();
-    window.addEventListener('storage', readBoards);
-    setReady(true);
-    return () => window.removeEventListener('storage', readBoards);
-  }, []);
-  useEffect(() => {
-    if (!ready) return;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(personalBoards)); }
-    catch { setStorageNotice('Your browser cannot store these boards. Your ideas will last for this visit only.'); }
-  }, [personalBoards, ready]);
+    setSaveBoardId('my-ideas');
+    setBoardId('all');
+    setNotice('');
+    setBoardName('');
+  }, [sync.user?.id]);
   useEffect(() => { setLimit(24); }, [view, seriesId, boardId, mediaType]);
   useEffect(() => {
     if (!activeId || !dialog.current) return;
@@ -79,21 +61,20 @@ export default function BehindTheBuild({ posts, series, boards }) {
   );
   const visible = filtered.slice(0, limit);
 
-  function save(post) {
+  async function save(post) {
     const exists = destination.postIds.includes(post.id);
-    setPersonalBoards(current => current.map(board => board.id === destination.id ? {
-      ...board, postIds: exists ? board.postIds.filter(id => id !== post.id) : [...board.postIds, post.id],
-    } : board));
+    setNotice('');
+    if (!await change(destination, post.id)) return;
     setNotice(exists ? `Removed from ${destination.title}.` : `Saved to ${destination.title}.`);
   }
-  function createBoard(event) {
+  async function createBoard(event) {
     event.preventDefault();
     const title = boardName.trim();
     if (!title) return;
     const duplicate = personalBoards.find(board => board.title.toLowerCase() === title.toLowerCase());
     if (duplicate) { setSaveBoardId(duplicate.id); setNotice('That board already exists. It is now selected for saving.'); return; }
     const id = 'board-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    setPersonalBoards(current => [...current, { id, title, postIds: [] }]);
+    if (!await change({ id, title, postIds: [] })) return;
     setSaveBoardId(id); setBoardName(''); setNotice(`Created ${title}. Choose Save on any photo or video to add it.`);
   }
   function openPost(post, event) { opener.current = event.currentTarget; setActiveId(post.id); }
@@ -101,7 +82,7 @@ export default function BehindTheBuild({ posts, series, boards }) {
   function browseBoard(id) { setBoardId(id); setSeriesId('all'); setMediaType('all'); setView('feed'); }
 
   return (
-    <ConsultationModalProvider posts={posts} boards={personalBoards}>
+    <ConsultationModalProvider key={sync.user?.id || 'guest'} posts={posts} boards={personalBoards}>
       <Layouts homeHeader>
         <Head><title>Behind the Build | Chief Stone Construction</title><meta name="description" content="Explore Chief Stone Construction project photos, follow each build, and collect inspiration on your own idea boards." /></Head>
         <main className="build-journal">
@@ -132,10 +113,10 @@ export default function BehindTheBuild({ posts, series, boards }) {
                   <label htmlFor="new-idea-board">Create a board</label>
                   <div><input id="new-idea-board" value={boardName} onChange={event => setBoardName(event.target.value)} maxLength={50} placeholder="Kitchen wish list" required /><button disabled={!ready} type="submit">Create</button></div>
                 </form>
-                <p>No login needed. Your boards are saved only in this browser on this device.</p>
+                <BoardAccess state={sync} />
               </div>
               <p className="build-notice" role="status">{notice}</p>
-              {storageNotice && <p role="status">{storageNotice}</p>}
+
               {view === 'boards' ? (
                 <div className="build-board-grid">
                   {[...boards, ...personalBoards].map(board => {
@@ -177,7 +158,7 @@ export default function BehindTheBuild({ posts, series, boards }) {
             <button type="button" className="build-viewer-close" onClick={closeViewer} autoFocus aria-label="Close project viewer">×</button>
             <div className="build-viewer-media">{active.type === 'video' ? <video key={active.id} src={active.src} poster={active.poster} controls playsInline preload="metadata">Your browser does not support this video.</video> : <img src={active.src} alt={active.alt} />}</div>
             <div className="build-viewer-copy"><span className="build-eyebrow">The project series · {activeIndex + 1} of {episodePosts.length}</span><h2 id="build-viewer-title">{active.title}</h2><p>{active.description}</p>
-              <div className="build-viewer-actions"><button type="button" className="build-save" aria-pressed={destination.postIds.includes(active.id)} onClick={() => save(active)}>{destination.postIds.includes(active.id) ? 'Saved ✓' : `Save to ${destination.title}`}</button><Link href={`/projects/${active.seriesId}`}>View project →</Link></div>
+              <div className="build-viewer-actions"><button type="button" className="build-save" disabled={!ready} aria-pressed={destination.postIds.includes(active.id)} onClick={() => save(active)}>{destination.postIds.includes(active.id) ? 'Saved ✓' : `Save to ${destination.title}`}</button><Link href={`/projects/${active.seriesId}`}>View project →</Link></div>
               <div className="build-series-nav"><button type="button" disabled={activeIndex <= 0} onClick={() => setActiveId(episodePosts[activeIndex - 1].id)}>← Previous</button><button type="button" disabled={activeIndex >= episodePosts.length - 1} onClick={() => setActiveId(episodePosts[activeIndex + 1].id)}>Next in series →</button></div>
             </div>
           </div>}

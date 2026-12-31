@@ -48,3 +48,6 @@ Desktop.ini
 
 # ignore .next.js build cache
 .next/
+
+# Keep original walkthroughs out of the website build
+/local-video-sources/

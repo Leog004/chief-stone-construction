@@ -4,7 +4,14 @@ Route: `/behind-the-build`. A top-level item immediately after Projects in the s
 
 The gallery uses existing project cover photos and slider images from `src/data/projects/*.md`. Only files present in `public` are included. Photos retain their project order inside the viewer; the main feed mixes series. The gallery loads 24 items at a time. Titles and project descriptions come from the same project records; no dates or episode claims are invented.
 
-Curated idea boards are configured in `src/data/behind-the-build.json` by project category. Visitors can create and save to their own boards. These are stored only in the current browser's localStorage, not an account or server. Clearing browser data removes them. Storage errors show a notice and leave the current session usable.
+Curated idea boards are configured in `src/data/behind-the-build.json` by project category. Visitors can create and save to their own boards. Guest boards use browser storage. When email access is configured, visitors can verify a one-time code on each device and explicitly move guest pins into their account. Only board titles and post IDs are stored in the database. Sign-out returns to guest mode. Boards refresh on focus and every 30 seconds while visible.
+
+## Enable passwordless access
+
+1. Apply `supabase/migrations/202612300001_idea_boards.sql` to the intended Supabase project. Row-level security scopes every record to the verified user. Leave the API row limit at 500 or higher.
+2. Enable email sign-ups and email verification. In both the Magic Link and Confirm Signup email templates include `{{ .Token }}` for a one-time code. Configure a verified SMTP sender for customer delivery and set appropriate email rate limits.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Next.js environment. Use only the publishable key. Restart development or rebuild for deployment. Without both settings the site stays in guest mode.
+4. Verify with two separate browser profiles. Create a guest board, save an idea, verify email, then move the board into the account. Verify the same email in the second browser and check additions and removals both ways. Sign out and verify the board is absent. A different email must not see it.
 
 ## Add a video
 

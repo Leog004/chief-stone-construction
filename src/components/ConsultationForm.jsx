@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { useIdeaBoards } from './BoardAccess';
 import appData from '@data/app.json';
 import { submitLead } from '@library/consultation-submit';
-import { homeFields, homeBudgets, boardStorageKey, services, finishes, priorities, timelines, budgets, initialValues, validateStep, projectSummary } from '@data/consultation';
+import { homeFields, homeBudgets, services, finishes, priorities, timelines, budgets, initialValues, validateStep, projectSummary } from '@data/consultation';
 
 const steps = ['Services', 'Project details', 'Priorities', 'Contact & review'];
 // No contact details or free-text answers are included in these measurement hooks.
@@ -156,24 +157,12 @@ export default function ConsultationForm({ onBusyChange, customHome = false, pos
 }
 
 function PinPicker({ boards, posts, pins, onChange }) {
-  const [saved, setSaved] = useState([]);
-  useEffect(() => {
-    if (boards) return;
-    function refresh() {
-      try {
-        const data = JSON.parse(localStorage.getItem(boardStorageKey) || '[]');
-        setSaved(Array.isArray(data) ? data : []);
-      } catch { setSaved([]); }
-    }
-    refresh();
-    window.addEventListener('storage', refresh);
-    return () => window.removeEventListener('storage', refresh);
-  }, [boards]);
+  const { boards: saved, ready, error } = useIdeaBoards(!boards);
   const ids = new Set((boards || saved).flatMap(board => Array.isArray(board?.postIds) ? board.postIds : []));
   const available = posts.filter(post => ids.has(post.id) || pins.some(pin => pin.id === post.id));
   return <details className="consultation-review" open={pins.length > 0 || undefined}>
     <summary>Add pinned ideas here {pins.length ? '(' + pins.length + ' selected)' : '(optional)'}</summary>
-    {available.length ? <div className="consultation-pins">
+    {!boards && !ready ? <p>{error || "Loading ideas…"}</p> : available.length ? <div className="consultation-pins">
       {available.map(post => {
         const label = post.title + ' · ' + post.position;
         const selected = pins.some(pin => pin.id === post.id);
@@ -186,6 +175,6 @@ function PinPicker({ boards, posts, pins, onChange }) {
           <span>{label}</span>
         </label>;
       })}
-    </div> : <p>No pins saved in this browser yet. <a href="/behind-the-build#build-gallery" target="_blank" rel="noopener noreferrer">Browse and save ideas in a new tab</a>, then return here.</p>}
+    </div> : <p>No saved pins here yet. <a href="/behind-the-build#build-gallery" target="_blank" rel="noopener noreferrer">Browse and save ideas in a new tab</a>, then return here.</p>}
   </details>;
 }

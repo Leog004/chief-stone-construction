@@ -2,7 +2,7 @@
 #preview
 title: Crumbl Cookie Buildout
 state: "Oklahoma"
-image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_0076.jpeg
+image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_2558.jpeg
 short: "From blueprint to incredible cookies, we led the complete build out effort for this Crumbl Cookie location. Our team managed every phase—from permitting and interior framing to final inspections—ensuring brand standards, quality craftsmanship, and launch."
 location: "OKC, OK"
 dates: "n/a"
@@ -38,7 +38,7 @@ details:
 
 slider: 
     items:
-        - image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_0076.jpeg
+        - image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_2558.jpeg
           alt: "image"
           
         - image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_1678.jpeg
@@ -68,7 +68,7 @@ slider:
         - image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_2567.jpeg
           alt: "image"
 
-        - image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_2558.jpeg
+        - image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_0076.jpeg
           alt: "image"
 
         - image: /images/caleb-upload-image-here/general-contracting/project-1/IMG_2553.jpeg

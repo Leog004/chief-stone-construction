@@ -1,15 +1,44 @@
+import { useEffect, useRef, useState } from "react";
 import Data from "@data/sections/renovation.json";
 import { ConsultationLink } from "@components/ConsultationModal";
 
 const RenovationSection = () => {
-  const styles = {
-    parallax: {
-        "backgroundImage": "url("+Data.bg_image+")"
+  const video = useRef(null);
+  const stopped = useRef(false);
+  const [paused, setPaused] = useState(true);
+  useEffect(() => {
+    const player = video.current;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+
+    function sync() {
+      if (visible && !motion.matches && !stopped.current) player.play().catch(() => {});
+      else player.pause();
     }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(player);
+    motion.addEventListener("change", sync);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", sync);
+
+    };
+  }, []);
+  function toggle() {
+    const player = video.current;
+    stopped.current = !player.paused;
+    if (stopped.current) player.pause();
+    else player.play().catch(() => {});
   }
   return (
-    <section className="gap renovation">
-        <div className="parallax" style={styles.parallax}></div>
+    <section className="gap renovation renovation-film" id="renovation">
+        <video ref={video} muted playsInline loop preload="none" aria-hidden="true"
+          poster="/videos/plans-3d.jpg" src="/videos/plans-3d.mp4"
+          onPlay={() => setPaused(false)} onPause={() => setPaused(true)} />
+        <button type="button" className="film-control" onClick={toggle}>{paused ? "Play video" : "Pause video"}</button>
         <div className="container">
         <div className="row">
             <div className="col-lg-12">
